@@ -1,0 +1,14 @@
+import 'fake-indexeddb/auto';
+import assert from 'node:assert';
+import { startSession, pauseSession, resumeSession, endSession } from '../src/lib/actions.js';
+import { duration, elapsed } from '../src/lib/logic.js';
+let t = new Date(2026, 5, 1, 9).getTime(); Date.now = () => t;
+const min = (n) => { t += n * 60000; };
+const s = await startSession();
+min(40); await pauseSession(s.id); await pauseSession(s.id); min(20);
+await assert.rejects(startSession());
+let x = await resumeSession(s.id); assert.equal(elapsed(x, t), 40 * 60000);
+min(30); x = await pauseSession(s.id); min(60);
+x = await endSession(s.id);
+assert.equal(duration(x), 70 * 60000); assert.equal(x.pausedAt, undefined);
+console.log('pause: 40 + 30 minutes recorded as 70; second start refused');
